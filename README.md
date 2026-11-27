@@ -209,6 +209,36 @@ sides stay in step.
 | `POST /api/level-test/submit` | Mark the level test and set the starting level |
 | `POST /api/contact` | The landing page's contact form; no account needed |
 
+## Admins and users
+
+Every account is a **user** or an **admin**. Users practise; only admins can
+open `/generate`, call `POST /api/questions/generate`, or list the saved bank
+with its worked proofs (`GET /api/questions`). For anyone else those return
+403, and the nav shows no Generate link.
+
+New sign-ups always get `role: "user"` on their Firestore profile. An account
+is an admin if either:
+
+- its profile has `role: "admin"`. Only the server can write that: no route
+  accepts a role and `firestore.rules` refuses every client write. Set it with
+
+  ```bash
+  python3 set_role.py admin someone@example.com   # promote
+  python3 set_role.py user  someone@example.com   # demote
+  python3 set_role.py show  someone@example.com
+  ```
+
+  (the account must have signed in once), or edit the field in the Firebase
+  console; or
+- its email is in `ADMIN_EMAILS` (comma-separated, in the environment or
+  `.env`) **and** Firebase says that email is verified. Google sign-ins are;
+  email/password sign-ups are not, since anyone can register an address they
+  don't own. So use `ADMIN_EMAILS` for Google accounts and `set_role.py` for
+  the rest.
+
+The role is worked out on every request, so a change takes effect on the next
+page load. `test_admin.py` checks all of this offline.
+
 ## Levels
 
 `/dashboard` is a ladder, not a list. The rule is one sentence:
@@ -340,7 +370,8 @@ the write is a transaction, so two tabs cannot both set a placement.
 ## Generating questions
 
 `/generate` writes new exercises with the GPT API and files them by difficulty.
-It needs a login and `OPENAI_API_KEY`.
+It is for **admins only** (see [Admins and users](#admins-and-users)) and needs
+`OPENAI_API_KEY`.
 
 The page carries a **chapter** selector — Chapter 5 (propositional) or Chapter 10
 (relational). The chapter is a mode, not a filter: it picks which generator runs,
@@ -678,6 +709,7 @@ Before deploying, add your production domain to the authorized domains list.
 | `FIREBASE_PROJECT_ID` | Overrides the project id in the credentials |
 | `FIRESTORE_EMULATOR_HOST` | e.g. `localhost:8080`, to use the local emulator |
 | `ILO_SECRET_KEY` | Flask session signing key |
+| `ADMIN_EMAILS` | Comma-separated emails that are admins when Firebase has verified them (see [Admins and users](#admins-and-users)) |
 | `OPENAI_API_KEY` | Required by `/generate`; without it the page still lists saved questions. May live in a gitignored `.env`, which `load_env.py` reads |
 | `FITCH_VECTOR_STORE_ID` | Vector store holding the chapter (has a default) |
 | `FITCH_MODEL` | Defaults to `gpt-6-astra`; both generators read it |

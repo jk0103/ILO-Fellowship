@@ -124,6 +124,16 @@ try:
     check("dashboard draws the ladder", b"level-card" in r.data)
     check("login redirects when signed in", c.get("/login").status_code == 302)
 
+    # --- a new account is a plain user ---------------------------------------
+    # Roles are tested in full offline in test_admin.py; this is the round
+    # trip through Firebase and Firestore. Nothing here calls the model.
+    check("a new account gets the user role",
+          store.get_profile(uid).get("role") == store.ROLE_USER)
+    check("a user gets no Generate link", b">Generate<" not in r.data)
+    check("a user is refused the Generate page", c.get("/generate").status_code == 403)
+    r = c.post("/api/questions/generate", json={"chapter": 5, "count": 1})
+    check("a user is refused generation", r.status_code == 403)
+
     # --- the level ladder ---------------------------------------------------
     # The rule itself is tested offline in test_progress.py; what is checked
     # here is the round trip through Firestore and the routes that enforce it.
@@ -180,6 +190,16 @@ try:
     body2 = r.get_json() or {}
     check("duplicate handle auto-suffixed",
           r.status_code == 200 and body2.get("username") == USERNAME + "2")
+
+    # --- an admin, made the way set_role.py makes one -------------------------
+    store.set_role(created_uids[-1], store.ROLE_ADMIN)
+    r = c2.get("/generate")
+    check("an admin opens the Generate page", r.status_code == 200)
+    check("an admin gets the Generate link", b">Generate<" in r.data)
+    check("an admin can list saved questions",
+          c2.get("/api/questions?chapter=5").status_code == 200)
+    store.set_role(created_uids[-1], store.ROLE_USER)
+    check("demoted, the page is shut again", c2.get("/generate").status_code == 403)
 
     # --- level test with proofs, on the second account ---------------------
     # Submitting places the account, which would upset the ladder checks the

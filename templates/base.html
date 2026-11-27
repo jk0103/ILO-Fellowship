@@ -34,7 +34,9 @@
     <nav class="nav-links" id="nav-links">
       <a href="{{ url_for('fitch') }}"{{ here('fitch') }}>Fitch</a>
       {% if current_user %}
-        <a href="{{ url_for('generate_page') }}"{{ here('generate_page') }}>Generate</a>
+        {% if current_user['is_admin'] %}
+          <a href="{{ url_for('generate_page') }}"{{ here('generate_page') }}>Generate</a>
+        {% endif %}
         <a href="{{ url_for('dashboard') }}"{{ here('dashboard') }}>Dashboard</a>
         <a class="nav-user" href="{{ url_for('profile_page') }}"{{ here('profile_page') }}
            title="Your profile">{{ current_user['username'] }}</a>

@@ -313,10 +313,30 @@ def _claim(db, uid, username, email, display_name, photo_url, providers):
             "created_at": firestore.SERVER_TIMESTAMP,
             "last_login": firestore.SERVER_TIMESTAMP,
             "stats": {"solved": 0, "attempted": 0, "streak": 0},
+            # Every account starts as a plain user. Only set_role() — run by
+            # hand with the service-account key — ever writes anything else.
+            "role": ROLE_USER,
         })
         return True
 
     return _txn(db.transaction())
+
+
+ROLE_USER = "user"
+ROLE_ADMIN = "admin"
+ROLES = (ROLE_USER, ROLE_ADMIN)
+
+
+def set_role(uid, role):
+    """Make an account an admin or a plain user. Server-side only.
+
+    Nothing reachable from the browser calls this: no route takes a role, and
+    firestore.rules refuses every client write, so the only way to change one
+    is the Admin SDK — set_role.py, or the Firebase console.
+    """
+    if role not in ROLES:
+        raise ValueError("role must be one of %s" % ", ".join(ROLES))
+    get_client().collection(USERS).document(uid).update({"role": role})
 
 
 class UsernameTaken(Exception):

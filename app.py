@@ -7,7 +7,8 @@ import re
 import time
 
 from flask import (
-    Flask, flash, g, jsonify, redirect, render_template, request, url_for
+    Flask, abort, flash, g, jsonify, redirect, render_template, request,
+    url_for
 )
 from werkzeug.middleware.proxy_fix import ProxyFix
 from firebase_admin import auth as fb_auth
@@ -19,7 +20,11 @@ import ch10_generator
 import demographics
 import firestore_db as store
 import level_test
+import load_env
 import progress
+
+# ADMIN_EMAILS (and OPENAI_API_KEY) may live in the gitignored .env.
+load_env.load()
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
@@ -119,6 +124,37 @@ with open(os.path.join(BASE_DIR, "firebase_web_config.json")) as fh:
 
 # --- current user -----------------------------------------------------------
 
+def admin_emails():
+    """The addresses ADMIN_EMAILS names, lowercased. Comma- or space-separated.
+
+    Read on every call rather than once at import, so changing the variable
+    and restarting is all it takes, and tests can set it.
+    """
+    raw = os.environ.get("ADMIN_EMAILS") or ""
+    return {e.strip().lower() for e in re.split(r"[,\s]+", raw) if e.strip()}
+
+
+def role_of(profile, claims):
+    """Return "admin" or "user" for a signed-in account.
+
+    An account is an admin if either:
+      - its Firestore profile says role == "admin". Only the server can write
+        that field (set_role.py; firestore.rules denies all client writes, and
+        no route accepts a role), or
+      - its email is listed in ADMIN_EMAILS *and* Firebase says the address is
+        verified. The verified check matters: anyone can create an
+        email/password account for an address they do not own, and Firebase
+        leaves it unverified. Google sign-ins are always verified.
+    Anything else — including a profile with no role at all — is a user.
+    """
+    if (profile or {}).get("role") == store.ROLE_ADMIN:
+        return store.ROLE_ADMIN
+    email = ((claims or {}).get("email") or "").lower()
+    if email and (claims or {}).get("email_verified") and email in admin_emails():
+        return store.ROLE_ADMIN
+    return store.ROLE_USER
+
+
 def current_user():
     """The signed-in user for this request, or None.
 
@@ -142,7 +178,17 @@ def current_user():
             # Expired, revoked, or tampered with — treat as signed out.
             return None
         g.user = store.get_profile(claims["uid"])
+        if g.user is not None:
+            # Worked out here, every request, never read back from the
+            # browser: templates and routes only ever see this value.
+            g.user["role"] = role_of(g.user, claims)
+            g.user["is_admin"] = g.user["role"] == store.ROLE_ADMIN
     return g.user
+
+
+def is_admin():
+    """Whether this request comes from a signed-in admin."""
+    return bool((current_user() or {}).get("is_admin"))
 
 
 @app.context_processor
@@ -167,6 +213,30 @@ def login_required(view):
         if current_user() is None:
             flash("Please log in to continue.", "error")
             return redirect(url_for("login", next=request.path))
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
+def admin_required(view):
+    """Admins only. Signed out: off to log in. Signed in but not an admin: 403.
+
+    API routes get a JSON 403 so generate.js can show it; pages get the plain
+    Forbidden page.
+    """
+    from functools import wraps
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if current_user() is None:
+            if request.path.startswith("/api/"):
+                return jsonify(error="Please log in again."), 401
+            flash("Please log in to continue.", "error")
+            return redirect(url_for("login", next=request.path))
+        if not is_admin():
+            if request.path.startswith("/api/"):
+                return jsonify(error="Only admins can do that."), 403
+            abort(403)
         return view(*args, **kwargs)
 
     return wrapped
@@ -311,9 +381,12 @@ def practice():
             flash("No %s questions for Chapter %d yet." % (band, chapter),
                   "error")
             return redirect(url_for("dashboard"))
-        flash("No %s questions for Chapter %d yet — generate some first."
-              % (band, chapter), "error")
-        return redirect(url_for("generate_page", chapter=chapter))
+        if is_admin():
+            flash("No %s questions for Chapter %d yet — generate some first."
+                  % (band, chapter), "error")
+            return redirect(url_for("generate_page", chapter=chapter))
+        flash("No %s questions for Chapter %d yet." % (band, chapter), "error")
+        return redirect(url_for("dashboard"))
 
     done = {r["id"] for r in store.list_progress(uid, chapter=chapter)
             if r["solved"]}
@@ -322,9 +395,13 @@ def practice():
 
 
 @app.route("/generate")
-@login_required
+@admin_required
 def generate_page():
-    """Generate new exercises with the model, and browse the ones already saved."""
+    """Generate new exercises with the model, and browse the ones already saved.
+
+    Admins only: generation costs money per call, and the saved list shows
+    every worked answer.
+    """
     chapter = chapter_arg(request.args.get("chapter"))
     if chapter is None:
         chapter = DEFAULT_CHAPTER
@@ -526,11 +603,11 @@ MAX_PER_REQUEST = 5
 
 
 @app.post("/api/questions/generate")
-@login_required
+@admin_required
 def api_generate_questions():
     """Generate exercises, verify them, save them, and return them.
 
-    Generation is slow and costs money per call, so it is behind a login and
+    Generation is slow and costs money per call, so it is for admins only and
     capped. Nothing reaches Firestore until its proof has passed the same
     checker the browser editor runs.
 
@@ -638,10 +715,15 @@ def api_generate_questions():
 
 
 @app.get("/api/questions")
-@login_required
+@admin_required
 def api_list_questions():
     """Stored questions for one chapter, newest first, optionally filtered by
-    difficulty."""
+    difficulty.
+
+    Only the Generate page asks for this, and it returns every worked proof,
+    so it is admin-only like the page. Practice goes through /practice and
+    /fitch?q=, which hand out one question at a time.
+    """
     chapter = chapter_arg(request.args.get("chapter"))
     if chapter is None:
         return jsonify(error="Unknown chapter."), 400
