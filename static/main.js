@@ -11,6 +11,12 @@ if (navToggle) {
   navToggle.addEventListener("click", function () {
     setNav(navToggle.getAttribute("aria-expanded") !== "true");
   });
+  // A tap anywhere outside the bar closes the open menu.
+  document.addEventListener("click", function (event) {
+    if (navLinks.classList.contains("is-open") && !event.target.closest(".nav")) {
+      setNav(false);
+    }
+  });
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && navLinks.classList.contains("is-open")) {
       setNav(false);
