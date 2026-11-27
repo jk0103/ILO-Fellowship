@@ -8,7 +8,7 @@ import time
 
 from flask import (
     Flask, abort, flash, g, jsonify, redirect, render_template, request,
-    url_for
+    send_from_directory, url_for
 )
 from werkzeug.middleware.proxy_fix import ProxyFix
 from firebase_admin import auth as fb_auth
@@ -259,6 +259,14 @@ CONTACT = {
     "email": os.environ.get("ILO_CONTACT_EMAIL"),
     "community": os.environ.get("ILO_COMMUNITY_URL"),
 }
+
+
+@app.route("/favicon.ico")
+def favicon():
+    """Browsers ask for /favicon.ico on their own, outside any page's <link>."""
+    return send_from_directory(app.static_folder, "favicon.ico",
+                               mimetype="image/vnd.microsoft.icon",
+                               max_age=60 * 60 * 24 * 7)
 
 
 @app.route("/")
