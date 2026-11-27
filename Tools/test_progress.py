@@ -5,9 +5,10 @@ hand-written counts. What matters is the shape of the ladder, not the number
 in TO_CLEAR — these tests read it rather than assuming 3, so raising it as the
 bank grows does not break them.
 
-Run:  python3 test_progress.py
+Run:  python3 Tools/test_progress.py
 """
 
+import _root  # noqa: F401  (the app's modules live one folder up)
 import progress as p
 
 checks = []

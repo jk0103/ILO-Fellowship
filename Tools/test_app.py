@@ -5,10 +5,12 @@ Exercises the same REST endpoints the Firebase JS SDK calls in the browser
 token to the Flask app exactly as the frontend does. Test users and their
 Firestore documents are deleted afterwards.
 
-Run:  python3 test_app.py
+Run:  python3 Tools/test_app.py
 """
 
+import _root  # noqa: F401  (the app's modules live one folder up)
 import json
+import os
 import uuid
 
 import requests
@@ -18,7 +20,7 @@ import firestore_db as store
 import progress
 import app as m
 
-CONFIG = json.load(open("firebase_web_config.json"))
+CONFIG = json.load(open(os.path.join(m.BASE_DIR, "firebase_web_config.json")))
 API = "https://identitytoolkit.googleapis.com/v1/accounts:%s?key=" + CONFIG["apiKey"]
 
 store.ensure_app()

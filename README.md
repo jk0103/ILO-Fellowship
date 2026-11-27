@@ -223,9 +223,9 @@ is an admin if either:
   accepts a role and `firestore.rules` refuses every client write. Set it with
 
   ```bash
-  python3 set_role.py admin someone@example.com   # promote
-  python3 set_role.py user  someone@example.com   # demote
-  python3 set_role.py show  someone@example.com
+  python3 Tools/set_role.py admin someone@example.com   # promote
+  python3 Tools/set_role.py user  someone@example.com   # demote
+  python3 Tools/set_role.py show  someone@example.com
   ```
 
   (the account must have signed in once), or edit the field in the Firebase
@@ -330,8 +330,8 @@ what) in `level_test_questions.json`. Each is tagged with a **topic** and a
 question is never dealt. Load it with:
 
 ```bash
-python3 seed_questions.py --level-test --dry-run   # check the bank
-python3 seed_questions.py --level-test             # write it to Firestore
+python3 Tools/seed_questions.py --level-test --dry-run   # check the bank
+python3 Tools/seed_questions.py --level-test             # write it to Firestore
 ```
 
 Until it is loaded, the page says the test isn't available and sends the user on.
@@ -497,10 +497,10 @@ adding more.
 ```bash
 export OPENAI_API_KEY=...
 python3 fitch_generator.py -n 3 -d medium --proofs   # CLI, prints only
-python3 seed_questions.py --dry-run                  # verify the seed data
-python3 seed_questions.py --chapter 10               # load Chapter 10
-python3 seed_questions.py --chapter 15               # load Chapter 15 (needs node)
-python3 seed_questions.py --chapter all              # load all three
+python3 Tools/seed_questions.py --dry-run                  # verify the seed data
+python3 Tools/seed_questions.py --chapter 10               # load Chapter 10
+python3 Tools/seed_questions.py --chapter 15               # load Chapter 15 (needs node)
+python3 Tools/seed_questions.py --chapter all              # load all three
 ```
 
 ## Chapter 10: relational exercises
@@ -534,11 +534,11 @@ transposed relation arguments, so "Given ∃x.∀y.r(x,y), prove ∀y.∃x.r(x,y
 recognized as Exercise 10.10 rewritten.
 
 ```bash
-python3 openai_vector_store.py "Introduction to Logic - Chapter 10.html"
+python3 Tools/openai_vector_store.py "Tools/Introduction to Logic - Chapter 10.html"
 # Chapters 12 and 13 share one store:
-python3 openai_vector_store.py "Introduction to Logic - Chapter 12.html" --name "Introduction to Logic - Chapters 12-13"
-python3 openai_vector_store.py "Introduction to Logic - Chapter 13.html" --store vs_6abfa15d0bf481919398f91c55d28dc7
-python3 openai_vector_store.py "Introduction to Logic - Chapter 15.html"
+python3 Tools/openai_vector_store.py "Tools/Introduction to Logic - Chapter 12.html" --name "Introduction to Logic - Chapters 12-13"
+python3 Tools/openai_vector_store.py "Tools/Introduction to Logic - Chapter 13.html" --store vs_6abfa15d0bf481919398f91c55d28dc7
+python3 Tools/openai_vector_store.py "Tools/Introduction to Logic - Chapter 15.html"
 python3 ch10_generator.py -n 4 --difficulty easy -o ch10_questions.json
 python3 ch10_generator.py -n 3 --difficulty medium -o ch10_questions.json -a
 ```
@@ -723,7 +723,7 @@ Before deploying, add your production domain to the authorized domains list.
 ## Tests
 
 ```bash
-python3 test_app.py
+python3 Tools/test_app.py
 ```
 
 Runs end to end against the real Firebase project: it signs up and signs in
@@ -734,10 +734,10 @@ The proof checker has no external dependencies, so it can be exercised on its
 own:
 
 ```bash
-python3 seed_questions.py --chapter all --dry-run
-python3 test_ch10_checker.py
-python3 test_progress.py
-python3 test_level_test.py
+python3 Tools/seed_questions.py --chapter all --dry-run
+python3 Tools/test_ch10_checker.py
+python3 Tools/test_progress.py
+python3 Tools/test_level_test.py
 ```
 
 The browser editor has its own suite, which needs a browser rather than Python:
@@ -808,18 +808,18 @@ links inside cards included.
 | `firestore_db.py` | Firestore data layer and Admin SDK setup |
 | `progress.py` | The level ladder — which chapters and bands are unlocked |
 | `level_test.py` | The sign-up level test — dealing, marking, and the start level it earns |
-| `level_test_questions.json` | The level test's multiple-choice bank |
+| `Tools/level_test_questions.json` | The level test's multiple-choice bank |
 | `fitch_checker.py` | Server-side proof checker, mirroring `static/fitch.js` |
 | `fitch_generator.py` | Writes exercises with the GPT API and verifies them |
 | `ch10_checker.py` | Proof checker for the relational system of Chapter 10 |
 | `ch10_generator.py` | Writes Chapter 10 exercises and verifies them |
-| `openai_vector_store.py` | Uploads a chapter and indexes it for `file_search`, as UTF-8 even when the file is saved as Windows-1252 |
+| `Tools/openai_vector_store.py` | Uploads a chapter and indexes it for `file_search`, as UTF-8 even when the file is saved as Windows-1252 |
 | `load_env.py` | Reads `.env` into the environment, without a dependency |
-| `seed_questions.py` | Loads each chapter's starter questions into Firestore |
+| `Tools/seed_questions.py` | Loads each chapter's starter questions into Firestore |
 | `seed_questions.json` | The five hand-written Chapter 5 starters and their proofs |
 | `ch10_questions.json` | The Chapter 10 starters, written by `ch10_generator.py` |
-| `ch15_questions.json` | The Chapter 15 induction and equality starters and their proofs |
-| `ch15_check.js` | Checks the Chapter 15 proofs with `static/fitch.js`, under Node |
+| `Tools/ch15_questions.json` | The Chapter 15 induction and equality starters and their proofs |
+| `Tools/ch15_check.js` | Checks the Chapter 15 proofs with `static/fitch.js`, under Node |
 | `static/fitch_tests.html` | Browser tests for the editor; open `/static/fitch_tests.html` |
 | `static/style.css` | The whole stylesheet; the palette is the `:root` block at the top |
 | `static/generate.js` | The Generate page |
@@ -830,7 +830,11 @@ links inside cards included.
 | `templates/` | Jinja templates |
 | `firebase_web_config.json` | Public web app config |
 | `firestore.rules` | Locks Firestore to Admin SDK access only |
-| `test_app.py` | End-to-end tests |
-| `test_ch10_checker.py` | Offline tests for the Chapter 10 checker |
-| `test_progress.py` | Offline tests for the level ladder |
-| `test_level_test.py` | Offline tests for the level test |
+| `Tools/test_app.py` | End-to-end tests |
+| `Tools/test_ch10_checker.py` | Offline tests for the Chapter 10 checker |
+| `Tools/test_progress.py` | Offline tests for the level ladder |
+| `Tools/test_level_test.py` | Offline tests for the level test |
+| `Tools/test_admin.py` | Offline tests for admin roles |
+| `Tools/create_account.py`, `Tools/set_role.py` | Admin scripts: make accounts, change roles |
+| `Tools/Introduction to Logic - Chapter *.html` | The textbook chapters the generators' vector stores are built from |
+| `Tools/_root.py` | Lets the scripts in `Tools/` import the app's modules from the root |

@@ -9,12 +9,12 @@ checker before it is written, so
 this is safe to re-run: the document id is a fingerprint of the premises and
 goal, so a second run updates the same documents instead of adding more.
 
-    python seed_questions.py                   # Chapter 5, verify and write
-    python seed_questions.py --chapter 10      # Chapter 10
-    python seed_questions.py --chapter 15      # Chapter 15
-    python seed_questions.py --chapter all     # all three
-    python seed_questions.py --dry-run         # verify only
-    python seed_questions.py --level-test      # the level test's own bank
+    python Tools/seed_questions.py                   # Chapter 5, verify and write
+    python Tools/seed_questions.py --chapter 10      # Chapter 10
+    python Tools/seed_questions.py --chapter 15      # Chapter 15
+    python Tools/seed_questions.py --chapter all     # all three
+    python Tools/seed_questions.py --dry-run         # verify only
+    python Tools/seed_questions.py --level-test      # the level test's own bank
 
 The level test's questions are multiple choice, not proofs, so they come from
 `level_test_questions.json` and are checked for shape instead: a known band, a
@@ -22,6 +22,7 @@ prompt, at least two choices, an answer that is one of them, and an id no other
 question uses. The id is the document id, so re-running updates in place.
 """
 
+import _root  # noqa: F401  (the app's modules live one folder up)
 import argparse
 import json
 import os
@@ -34,7 +35,8 @@ import ch10_checker as cc
 import firestore_db as store
 import level_test
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))   # Tools/
+ROOT_DIR = _root.ROOT   # the app reads seed_questions.json and ch10_questions.json from here
 
 
 def _ch5(question):
@@ -100,8 +102,8 @@ def _ch15_check(path):
 
 
 CHAPTERS = {
-    5: {"file": "seed_questions.json", "prepare": _ch5},
-    10: {"file": "ch10_questions.json", "prepare": _ch10},
+    5: {"file": "seed_questions.json", "dir": ROOT_DIR, "prepare": _ch5},
+    10: {"file": "ch10_questions.json", "dir": ROOT_DIR, "prepare": _ch10},
     15: {"file": "ch15_questions.json", "prepare": _ch15,
          "check_file": _ch15_check},
 }
@@ -110,7 +112,7 @@ CHAPTERS = {
 def prepare(chapter):
     """Return (questions, failed) for one chapter, checking every proof."""
     spec = CHAPTERS[chapter]
-    path = os.path.join(BASE_DIR, spec["file"])
+    path = os.path.join(spec.get("dir", BASE_DIR), spec["file"])
     with open(path, encoding="utf-8") as fh:
         raw = json.load(fh)
 

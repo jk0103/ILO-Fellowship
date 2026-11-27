@@ -5,13 +5,14 @@ so the account can log in straight away at /login with its email and password.
 The password is typed at a hidden prompt; it is never an argument, so it does
 not end up in shell history.
 
-    python3 create_account.py user  student@example.com  ilo_student
-    python3 create_account.py admin teacher@example.com  ilo_admin
+    python3 Tools/create_account.py user  student@example.com  ilo_student
+    python3 Tools/create_account.py admin teacher@example.com  ilo_admin
 
 On first login the account is asked the "about you" questions and offered the
 level test, like any new sign-up.
 """
 
+import _root  # noqa: F401  (the app's modules live one folder up)
 import argparse
 import getpass
 import sys

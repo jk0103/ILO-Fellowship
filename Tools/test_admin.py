@@ -5,9 +5,10 @@ with stand-ins, so what runs is the real chain from session cookie to role to
 route: current_user(), role_of(), admin_required, and the templates. The
 end-to-end version against the real project is in test_app.py.
 
-Run:  python3 test_admin.py
+Run:  python3 Tools/test_admin.py
 """
 
+import _root  # noqa: F401  (the app's modules live one folder up)
 import copy
 import json
 import os

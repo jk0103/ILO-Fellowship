@@ -6,9 +6,10 @@ against a hand-built bank — and against the real one in
 ladder's side of it, a start level opening the levels below it, is checked
 here too, through `progress.py`.
 
-Run:  python3 test_level_test.py
+Run:  python3 Tools/test_level_test.py
 """
 
+import _root  # noqa: F401  (the app's modules live one folder up)
 import json
 import os
 import random

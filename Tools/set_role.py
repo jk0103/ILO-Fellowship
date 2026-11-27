@@ -4,13 +4,14 @@ Writes users/{uid}.role through the Admin SDK, which is the only thing that
 can: firestore.rules refuses every client write and no route accepts a role.
 The account must have signed in at least once, so that its profile exists.
 
-    python3 set_role.py admin someone@example.com
-    python3 set_role.py user  someone@example.com
-    python3 set_role.py show  someone@example.com
+    python3 Tools/set_role.py admin someone@example.com
+    python3 Tools/set_role.py user  someone@example.com
+    python3 Tools/set_role.py show  someone@example.com
 
 The change takes effect on the account's next page load; no new sign-in needed.
 """
 
+import _root  # noqa: F401  (the app's modules live one folder up)
 import argparse
 import sys
 

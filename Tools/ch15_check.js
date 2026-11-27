@@ -5,7 +5,7 @@
  * instead of keeping a second copy of the rules in Python. seed_questions.py
  * calls it before writing anything:
  *
- *     node ch15_check.js ch15_questions.json
+ *     node Tools/ch15_check.js Tools/ch15_questions.json
  *
  * Every line of every proof must hold, the proof must open with the premises
  * and close on the goal outside any subproof. Problems are printed one per
@@ -20,7 +20,7 @@ const path = require("path");
 // the editor when the page has one, which this stand-in never does.
 global.window = global;
 global.document = { readyState: "complete", querySelector: () => null };
-require(path.join(__dirname, "static", "fitch.js"));
+require(path.join(__dirname, "..", "static", "fitch.js"));
 const F = global.Fitch;
 
 function problems(question) {

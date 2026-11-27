@@ -66,7 +66,7 @@ level_test_questions/{slug}
     active        (bool) an inactive question is never dealt
 
     The level test's own bank, multiple choice, loaded from
-    `level_test_questions.json` by `seed_questions.py --level-test`.
+    `Tools/level_test_questions.json` by `Tools/seed_questions.py --level-test`.
 
 contact_messages/{auto id}
     name          (str)

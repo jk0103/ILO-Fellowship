@@ -6,10 +6,11 @@ file_search.
 
 CLI:
     export OPENAI_API_KEY=...
-    python openai_vector_store.py "Introduction to Logic - Chapter 10.html"
-    python openai_vector_store.py chapter.html --store vs_existing  # add to one
+    python Tools/openai_vector_store.py "Tools/Introduction to Logic - Chapter 10.html"
+    python Tools/openai_vector_store.py chapter.html --store vs_existing  # add to one
 """
 
+import _root  # noqa: F401  (the app's modules live one folder up)
 import argparse
 import os
 import sys

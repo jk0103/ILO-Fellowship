@@ -4,9 +4,10 @@ The proofs the chapter works through in its own text must pass, and the
 unsound patterns it explicitly warns against must be refused. Everything runs
 offline; no API key and no network.
 
-Run:  python3 test_ch10_checker.py
+Run:  python3 Tools/test_ch10_checker.py
 """
 
+import _root  # noqa: F401  (the app's modules live one folder up)
 import ch10_checker as cc
 
 checks = []
